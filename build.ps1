@@ -1,18 +1,5 @@
-<#
-.SYNOPSIS
-    Build script for the UserAuth application (Windows).
-
-.DESCRIPTION
-    Runs backend tests and builds Docker images.
-
-.PARAMETER Command
-    The action to perform: 'test', 'docker', or 'all' (default).
-
-.EXAMPLE
-    .\build.ps1            # Run tests then build Docker images
-    .\build.ps1 -Command test    # Run tests only
-    .\build.ps1 -Command docker  # Build Docker images only
-#>
+# build.ps1 - runs tests and/or builds docker images
+# usage: .\build.ps1 [-Command test|docker|all]
 
 param(
     [ValidateSet("test", "docker", "all")]
@@ -55,9 +42,9 @@ function Invoke-DockerBuild {
     Write-Step "To start the application run:"
     Write-Host "  docker compose up"
     Write-Host ""
-    Write-Host "  Frontend  : http://localhost:3000"
-    Write-Host "  API       : http://localhost:5000"
-    Write-Host "  Swagger   : http://localhost:5000/swagger"
+    Write-Host "  Frontend      : http://localhost:3000"
+    Write-Host "  Auth Swagger  : http://localhost:5001/swagger"
+    Write-Host "  User Swagger  : http://localhost:5002/swagger"
 }
 
 switch ($Command) {

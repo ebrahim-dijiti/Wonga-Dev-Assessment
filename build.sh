@@ -48,9 +48,9 @@ build_docker() {
     log "To start the application run:"
     echo "  docker compose up"
     echo ""
-    echo "  Frontend  : http://localhost:3000"
-    echo "  API       : http://localhost:5000"
-    echo "  Swagger   : http://localhost:5000/swagger"
+    echo "  Frontend      : http://localhost:3000"
+    echo "  Auth Swagger  : http://localhost:5001/swagger"
+    echo "  User Swagger  : http://localhost:5002/swagger"
 }
 
 case "$COMMAND" in
