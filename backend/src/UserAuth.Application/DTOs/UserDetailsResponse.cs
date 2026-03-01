@@ -1,9 +1,5 @@
 namespace UserAuth.Application.DTOs
 {
-    /// <summary>
-    /// Data transfer object that exposes user profile information.
-    /// Excludes sensitive fields such as the password hash.
-    /// </summary>
     public class UserDetailsResponse
     {
         public Guid Id { get; set; }

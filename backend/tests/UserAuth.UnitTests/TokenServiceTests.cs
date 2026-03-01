@@ -5,10 +5,6 @@ using UserAuth.Api.Services;
 
 namespace UserAuth.UnitTests
 {
-    /// <summary>
-    /// Unit tests for the TokenService class.
-    /// Validates that JWT tokens are generated with the correct claims.
-    /// </summary>
     public class TokenServiceTests
     {
         private readonly TokenService _tokenService;

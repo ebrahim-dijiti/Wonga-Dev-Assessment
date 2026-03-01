@@ -2,11 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
-/**
- * Wrapper component that redirects unauthenticated users to the
- * login page.  Wrap any route element with <ProtectedRoute> to
- * enforce authentication.
- */
+// redirects to /login if not authenticated
 function ProtectedRoute({ children }) {
   const { isAuthenticated } = useAuth();
 

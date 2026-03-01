@@ -3,10 +3,6 @@ using System.Text.Json;
 
 namespace UserAuth.Api.Middleware
 {
-    /// <summary>
-    /// Catches unhandled exceptions and returns a consistent JSON error response.
-    /// Prevents stack traces from leaking to clients in production.
-    /// </summary>
     public class ExceptionHandlingMiddleware
     {
         private readonly RequestDelegate _next;

@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# ------------------------------------------------------------------
-# build.sh
-#
-# Build script for the UserAuth application.
-# Runs backend tests, then builds all Docker images.
+# build.sh - runs tests and/or builds Docker images
 #
 # Usage:
 #   chmod +x build.sh
@@ -11,7 +7,6 @@
 #   ./build.sh test     # Run tests only
 #   ./build.sh docker   # Build Docker images only
 #   ./build.sh all      # Run tests then build Docker images (default)
-# ------------------------------------------------------------------
 
 set -euo pipefail
 
@@ -26,7 +21,6 @@ fail()  { echo -e "${RED}[FAIL]${NC}  $1"; exit 1; }
 
 COMMAND="${1:-all}"
 
-# ---- Run backend tests ----
 run_tests() {
     log "Restoring backend dependencies..."
     dotnet restore backend/UserAuth.sln
@@ -45,7 +39,6 @@ run_tests() {
     log "All tests passed."
 }
 
-# ---- Build Docker images ----
 build_docker() {
     log "Building Docker images via Docker Compose..."
     docker compose build
@@ -60,7 +53,6 @@ build_docker() {
     echo "  Swagger   : http://localhost:5000/swagger"
 }
 
-# ---- Main ----
 case "$COMMAND" in
     test)
         run_tests

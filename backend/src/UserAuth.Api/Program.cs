@@ -11,17 +11,15 @@ using UserAuth.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ----- Database -----
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// ----- Dependency Injection -----
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 
-// ----- JWT Authentication -----
+// JWT
 var jwtSecret = builder.Configuration["Jwt:Secret"]!;
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
@@ -48,7 +46,6 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddAuthorization();
 
-// ----- CORS -----
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -63,10 +60,8 @@ builder.Services.AddCors(options =>
     });
 });
 
-// ----- Controllers -----
 builder.Services.AddControllers();
 
-// ----- Swagger / OpenAPI -----
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -77,7 +72,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "API for user registration, authentication, and profile management."
     });
 
-    // Allow JWT input in Swagger UI.
     options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -106,7 +100,6 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// ----- Middleware pipeline -----
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -122,8 +115,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Apply pending EF Core migrations on startup.
-// Only runs when using the Npgsql provider (skipped in test environments using SQLite/InMemory).
+// auto-migrate on startup
+// skip if not postgres (e.g. tests use SQLite)
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -135,5 +128,5 @@ using (var scope = app.Services.CreateScope())
 
 app.Run();
 
-// Make the implicit Program class accessible to integration tests.
+// needed for WebApplicationFactory in integration tests
 public partial class Program { }

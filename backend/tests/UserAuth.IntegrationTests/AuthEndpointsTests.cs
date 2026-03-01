@@ -8,10 +8,6 @@ using UserAuth.Application.DTOs;
 
 namespace UserAuth.IntegrationTests
 {
-    /// <summary>
-    /// End-to-end integration tests that exercise the full HTTP pipeline.
-    /// Tests cover registration, login, and authenticated user details retrieval.
-    /// </summary>
     public class AuthEndpointsTests : IClassFixture<CustomWebApplicationFactory>
     {
         private readonly HttpClient _client;
@@ -22,10 +18,6 @@ namespace UserAuth.IntegrationTests
             _client = factory.CreateClient();
             _jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         }
-
-        // ---------------------------------------------------------------
-        //  Registration
-        // ---------------------------------------------------------------
 
         [Fact]
         public async Task Register_WithValidData_Returns201()
@@ -59,10 +51,10 @@ namespace UserAuth.IntegrationTests
                 Password = "StrongPass123"
             };
 
-            // First registration should succeed.
+            // first one should work
             await _client.PostAsJsonAsync("/api/auth/register", request);
 
-            // Second registration with the same email should fail.
+            // same email again -> conflict
             var response = await _client.PostAsJsonAsync("/api/auth/register", request);
             response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         }
@@ -76,14 +68,10 @@ namespace UserAuth.IntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
-        // ---------------------------------------------------------------
-        //  Login
-        // ---------------------------------------------------------------
-
         [Fact]
         public async Task Login_WithValidCredentials_ReturnsToken()
         {
-            // Register first.
+            // register a user first
             var register = new RegisterRequest
             {
                 FirstName = "Carol",
@@ -129,10 +117,6 @@ namespace UserAuth.IntegrationTests
 
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
-
-        // ---------------------------------------------------------------
-        //  Authenticated user details
-        // ---------------------------------------------------------------
 
         [Fact]
         public async Task GetUserDetails_WithoutToken_Returns401()

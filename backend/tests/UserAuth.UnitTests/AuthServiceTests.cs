@@ -8,11 +8,6 @@ using UserAuth.Domain.Entities;
 
 namespace UserAuth.UnitTests
 {
-    /// <summary>
-    /// Unit tests for the AuthService class.
-    /// Verifies registration, login, and profile retrieval logic in isolation
-    /// by mocking the repository and token service dependencies.
-    /// </summary>
     public class AuthServiceTests
     {
         private readonly Mock<IUserRepository> _userRepoMock;
@@ -25,10 +20,6 @@ namespace UserAuth.UnitTests
             _tokenServiceMock = new Mock<ITokenService>();
             _authService = new AuthService(_userRepoMock.Object, _tokenServiceMock.Object);
         }
-
-        // ---------------------------------------------------------------
-        //  Registration tests
-        // ---------------------------------------------------------------
 
         [Fact]
         public async Task RegisterAsync_WithNewEmail_ReturnsUserDetails()
@@ -109,10 +100,6 @@ namespace UserAuth.UnitTests
             savedUser.LastName.Should().Be("Doe");
         }
 
-        // ---------------------------------------------------------------
-        //  Login tests
-        // ---------------------------------------------------------------
-
         [Fact]
         public async Task LoginAsync_WithValidCredentials_ReturnsToken()
         {
@@ -192,10 +179,6 @@ namespace UserAuth.UnitTests
             // Assert
             result.Should().BeNull();
         }
-
-        // ---------------------------------------------------------------
-        //  User details tests
-        // ---------------------------------------------------------------
 
         [Fact]
         public async Task GetUserDetailsAsync_WithExistingUser_ReturnsDetails()

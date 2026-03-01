@@ -7,11 +7,6 @@ import RegisterPage from './pages/RegisterPage';
 import UserDetailsPage from './pages/UserDetailsPage';
 import './App.css';
 
-/**
- * Root application component.
- * Sets up client-side routing and wraps everything in the AuthProvider
- * so authentication state is available throughout the component tree.
- */
 function App() {
   return (
     <AuthProvider>
@@ -28,9 +23,9 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            {/* Redirect the root path to the login page */}
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
+          <div className="developer-credit">Developed by Ebrahim Mohammed</div>
         </div>
       </Router>
     </AuthProvider>

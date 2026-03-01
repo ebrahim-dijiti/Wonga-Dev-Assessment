@@ -25,7 +25,6 @@ function Write-Step($msg) {
     Write-Host "[BUILD] $msg" -ForegroundColor Green
 }
 
-# ---- Run backend tests ----
 function Invoke-Tests {
     Write-Step "Restoring backend dependencies..."
     dotnet restore backend/UserAuth.sln
@@ -46,7 +45,6 @@ function Invoke-Tests {
     Write-Step "All tests passed."
 }
 
-# ---- Build Docker images ----
 function Invoke-DockerBuild {
     Write-Step "Building Docker images via Docker Compose..."
     docker compose build
@@ -62,7 +60,6 @@ function Invoke-DockerBuild {
     Write-Host "  Swagger   : http://localhost:5000/swagger"
 }
 
-# ---- Main ----
 switch ($Command) {
     "test"   { Invoke-Tests }
     "docker" { Invoke-DockerBuild }

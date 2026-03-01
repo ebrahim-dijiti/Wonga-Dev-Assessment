@@ -7,10 +7,6 @@ using UserAuth.Application.Interfaces;
 
 namespace UserAuth.Api.Services
 {
-    /// <summary>
-    /// Generates signed JWT bearer tokens using HMAC-SHA256.
-    /// Configuration is read from the "Jwt" section in appsettings.
-    /// </summary>
     public class TokenService : ITokenService
     {
         private readonly IConfiguration _configuration;
@@ -20,7 +16,6 @@ namespace UserAuth.Api.Services
             _configuration = configuration;
         }
 
-        /// <inheritdoc />
         public string GenerateToken(Guid userId, string email)
         {
             var key = new SymmetricSecurityKey(

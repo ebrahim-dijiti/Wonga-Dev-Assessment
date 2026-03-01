@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UserAuth.Application.DTOs
 {
-    /// <summary>
-    /// Data transfer object for user registration requests.
-    /// </summary>
     public class RegisterRequest
     {
         [Required(ErrorMessage = "First name is required.")]

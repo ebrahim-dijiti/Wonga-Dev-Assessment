@@ -24,46 +24,52 @@ A full-stack user authentication application built with **React**, **ASP.NET Cor
 
 ## Overview
 
-This application demonstrates a complete login and registration workflow for a web application. It consists of:
+This application demonstrates a complete login and registration workflow using a **microservice architecture**. It's made up of:
 
-- A **React** single-page application that provides registration, login, and user profile pages.
-- A **C# ASP.NET Core** Web API that handles user registration, authentication (JWT), and profile retrieval.
-- A **PostgreSQL** database for persistent user storage.
-- **Docker Compose** to orchestrate all services with a single command.
+- An **Auth Service** (C# / ASP.NET Core) for user registration and login -- issues JWT tokens.
+- A **User Service** (C# / ASP.NET Core) for profile retrieval -- validates JWTs issued by the Auth Service.
+- A **React** single-page application with registration, login, and profile pages.
+- **Nginx** acting as an API gateway, routing requests to the right service.
+- A **PostgreSQL** database for persistent storage.
+- **Docker Compose** to spin everything up with one command.
 
 ---
 
 ## Architecture
 
-The solution follows **Clean Architecture** principles on the backend, separating concerns into distinct layers:
+The backend is split into two independently deployable services behind an **API gateway**. Both share a common set of libraries following **Clean Architecture** principles.
 
 ```
-Frontend (React)
-    |
-    | HTTP (JSON)
-    v
-Nginx (reverse proxy)
-    |
-    | /api/* --> backend:5000
-    v
-API Layer (UserAuth.Api)
-    |
-    v
-Application Layer (UserAuth.Application)
-    |  - Business logic (AuthService)
-    |  - DTOs and interfaces
-    v
-Domain Layer (UserAuth.Domain)
-    |  - Entity definitions (User)
-    v
-Infrastructure Layer (UserAuth.Infrastructure)
-    |  - EF Core DbContext
-    |  - Repository implementations
-    v
-PostgreSQL Database
+                    Browser
+                      |
+                      v
+              Nginx (API Gateway)
+              port 3000
+              |
+    +---------+---------+
+    |                   |
+    v                   v
+ Auth Service      User Service
+ port 5001          port 5002
+  - register         - get profile
+  - login
+    |                   |
+    +---------+---------+
+              |
+              v
+         PostgreSQL
+         port 5432
 ```
 
-Each layer depends only on the layers beneath it, and the inner layers have no knowledge of the outer ones. Interfaces defined in the Application layer are implemented in the Infrastructure layer, following the Dependency Inversion Principle.
+### Shared Libraries (Clean Architecture)
+
+Both microservices reference the same inner-layer libraries:
+
+- **UserAuth.Domain** -- entity definitions (User)
+- **UserAuth.Application** -- business logic, DTOs, service interfaces
+- **UserAuth.Infrastructure** -- EF Core DbContext, repository implementations
+
+Each layer only depends on the ones below it (Dependency Inversion). The microservices register only the dependencies they actually need.
 
 ---
 
@@ -78,7 +84,7 @@ Each layer depends only on the layers beneath it, and the inner layers have no k
 | Password Hash | BCrypt                                  |
 | Containerisation | Docker, Docker Compose               |
 | Testing       | xUnit, Moq, FluentAssertions           |
-| Reverse Proxy | Nginx                                   |
+| Reverse Proxy / API Gateway | Nginx                          |
 
 ---
 
@@ -106,14 +112,14 @@ cd Wonga-Dev-Assessment
 docker compose up --build
 ```
 
-This command builds the Docker images and starts three containers:
+This builds the images and starts four containers:
 
-| Service    | URL                          | Description                |
-| ---------- | ---------------------------- | -------------------------- |
-| Frontend   | http://localhost:3000         | React application (Nginx)  |
-| API        | http://localhost:5000         | ASP.NET Core API           |
-| Swagger UI | http://localhost:5000/swagger | Interactive API explorer   |
-| PostgreSQL | localhost:5432               | Database (user: `postgres`, password: `postgres`) |
+| Service       | URL                            | Description                       |
+| ------------- | ------------------------------ | --------------------------------- |
+| Frontend      | http://localhost:3000           | React app + API gateway (Nginx)   |
+| Auth Service  | http://localhost:5001/swagger   | Registration and login            |
+| User Service  | http://localhost:5002/swagger   | Profile retrieval                 |
+| PostgreSQL    | localhost:5432                  | Database (`postgres` / `postgres`) |
 
 ### 3. Use the application
 
@@ -143,14 +149,18 @@ docker compose down -v
 Wonga-Dev-Assessment/
 |-- backend/
 |   |-- src/
-|   |   |-- UserAuth.Api/              # ASP.NET Core Web API (controllers, middleware, DI setup)
-|   |   |-- UserAuth.Application/      # Business logic, DTOs, service interfaces
-|   |   |-- UserAuth.Domain/           # Domain entities (User)
-|   |   |-- UserAuth.Infrastructure/   # EF Core DbContext, repository implementations, migrations
+|   |   |-- AuthService.Api/           # Auth microservice (register, login)
+|   |   |-- UserService.Api/           # User microservice (profile)
+|   |   |-- UserAuth.Api/              # Monolith fallback (used by integration tests)
+|   |   |-- UserAuth.Application/      # Shared business logic, DTOs, interfaces
+|   |   |-- UserAuth.Domain/           # Shared domain entities (User)
+|   |   |-- UserAuth.Infrastructure/   # Shared EF Core DbContext, repos, migrations
 |   |-- tests/
 |   |   |-- UserAuth.UnitTests/        # Unit tests (AuthService, TokenService)
 |   |   |-- UserAuth.IntegrationTests/ # Integration tests (full HTTP pipeline)
-|   |-- Dockerfile
+|   |-- Dockerfile                     # Monolith Dockerfile (test compat)
+|   |-- Dockerfile.auth                # Auth microservice Dockerfile
+|   |-- Dockerfile.user                # User microservice Dockerfile
 |   |-- UserAuth.sln
 |
 |-- frontend/
@@ -161,10 +171,10 @@ Wonga-Dev-Assessment/
 |   |   |-- pages/                     # Page components (Login, Register, UserDetails)
 |   |   |-- services/                  # API communication layer
 |   |-- Dockerfile
-|   |-- nginx.conf                     # Nginx reverse proxy config
+|   |-- nginx.conf                     # Nginx API gateway config
 |   |-- package.json
 |
-|-- docker-compose.yml                 # Orchestrates all services
+|-- docker-compose.yml                 # Orchestrates all microservices
 |-- build.ps1                          # Build script (Windows PowerShell)
 |-- build.sh                           # Build script (Linux / macOS)
 |-- .gitignore
@@ -177,11 +187,17 @@ Wonga-Dev-Assessment/
 
 ### Base URL
 
-When running via Docker Compose the API is at `http://localhost:5000`.
+When running via Docker Compose, all API requests go through the Nginx gateway at `http://localhost:3000`.
+
+The microservices are also accessible directly:
+- Auth Service: `http://localhost:5001`
+- User Service: `http://localhost:5002`
 
 ### Endpoints
 
-#### POST /api/auth/register
+#### Auth Service
+
+##### POST /api/auth/register
 
 Registers a new user account.
 
@@ -217,7 +233,7 @@ Registers a new user account.
 
 ---
 
-#### POST /api/auth/login
+##### POST /api/auth/login
 
 Authenticates a user and returns a JWT token.
 
@@ -247,9 +263,11 @@ Authenticates a user and returns a JWT token.
 
 ---
 
-#### GET /api/auth/me
+#### User Service
 
-Returns the authenticated user's profile. Requires a valid JWT token in the `Authorization` header.
+##### GET /api/users/me
+
+Returns the authenticated user's profile. Requires a valid JWT token (issued by the Auth Service) in the `Authorization` header.
 
 **Headers:**
 
@@ -282,25 +300,27 @@ Authorization: Bearer <token>
 
 ### Register Page (`/register`)
 
-A form that collects the user's first name, last name, email, and password. On successful registration the user is redirected to the login page.
+A form that collects the user's first name, last name, email, and password. After registering successfully you get redirected to the login page.
 
 ### Login Page (`/login`)
 
-A form that collects email and password. On successful authentication the JWT token is stored in `localStorage` and the user is redirected to the profile page.
+Collects email and password. Once authenticated the JWT is stored in `localStorage` and you're taken to the profile page.
 
 ### Profile Page (`/profile`)
 
-Displays the authenticated user's first name, last name, and email. This page is protected by a route guard and is only accessible when a valid token exists. A **Sign Out** button clears the token and returns the user to the login page.
+Shows the authenticated user's name and email. It's protected by a route guard so you can only see it with a valid token. There's a **Sign Out** button that clears the token and sends you back to login.
 
 ---
 
 ## Authentication Flow
 
-1. The user registers via `POST /api/auth/register`. The password is hashed with BCrypt and stored in PostgreSQL.
-2. The user logs in via `POST /api/auth/login`. The API verifies the password hash and returns a signed JWT token.
-3. The React app stores the JWT in `localStorage` and includes it as a `Bearer` token in the `Authorization` header on subsequent requests.
-4. Protected API endpoints (e.g. `GET /api/auth/me`) validate the JWT before processing the request. If the token is missing or invalid, a `401 Unauthorized` response is returned.
-5. The frontend `<ProtectedRoute>` component checks the AuthContext and redirects unauthenticated users to the login page.
+1. User registers via `POST /api/auth/register` (routed to **Auth Service**). Password gets hashed with BCrypt before being stored.
+2. User logs in via `POST /api/auth/login` (routed to **Auth Service**). The service checks the hash and returns a signed JWT.
+3. The React app saves the JWT in `localStorage` and sends it as a `Bearer` token in the `Authorization` header.
+4. Profile is fetched via `GET /api/users/me` (routed to **User Service**). This service validates the JWT using the same shared secret and returns the user's data. If the token is bad or missing you get a `401`.
+5. On the frontend, `<ProtectedRoute>` checks the auth context and kicks unauthenticated users to login.
+
+The JWT secret is shared between services through environment variables in `docker-compose.yml`, so tokens from the Auth Service are accepted by the User Service.
 
 ---
 
@@ -308,7 +328,7 @@ Displays the authenticated user's first name, last name, and email. This page is
 
 ### Unit Tests (11 tests)
 
-Located in `backend/tests/UserAuth.UnitTests/`. These test the `AuthService` and `TokenService` in isolation using mocked dependencies.
+Located in `backend/tests/UserAuth.UnitTests/`. Tests the `AuthService` and `TokenService` in isolation with mocked dependencies.
 
 ```bash
 cd backend
@@ -324,7 +344,7 @@ Tests cover:
 
 ### Integration Tests (7 tests)
 
-Located in `backend/tests/UserAuth.IntegrationTests/`. These spin up the full ASP.NET Core pipeline using `WebApplicationFactory` with an in-memory SQLite database.
+Located in `backend/tests/UserAuth.IntegrationTests/`. Spins up the full ASP.NET Core pipeline with `WebApplicationFactory` and an in-memory SQLite database.
 
 ```bash
 cd backend
@@ -394,24 +414,33 @@ chmod +x build.sh
 
 ### Clean Architecture
 
-The backend is split into four projects (Domain, Application, Infrastructure, API) to enforce separation of concerns and keep business logic independent of framework-specific code. This makes it straightforward to swap data stores or web frameworks without touching the core logic.
+The backend is split into four projects (Domain, Application, Infrastructure, API) to keep concerns separated. Business logic doesn't depend on framework-specific code, which makes it easy to swap out the data store or web framework without touching core logic.
 
 ### JWT Authentication
 
-Stateless JWT tokens were chosen over session-based authentication because they are well-suited for API-first architectures and scale horizontally without requiring shared session storage.
+Went with stateless JWT tokens instead of sessions since they work well for API-first apps and scale horizontally without needing shared session storage.
 
 ### BCrypt Password Hashing
 
-BCrypt is a widely trusted adaptive hashing algorithm. It is intentionally slow, making brute-force attacks impractical, and each hash includes a unique salt.
+BCrypt is tried and tested for password hashing. It's intentionally slow which makes brute-force impractical, and each hash gets its own salt.
 
-### Nginx Reverse Proxy
+### Nginx API Gateway
 
-The frontend Docker container uses Nginx both to serve the React build output and to reverse-proxy `/api` requests to the backend. This means the browser only talks to a single origin, avoiding CORS issues in production.
+The frontend's Nginx container doubles as an **API gateway**. It routes `/api/auth/*` to the Auth Service and `/api/users/*` to the User Service. Since the browser only talks to one origin (port 3000) there are no CORS headaches.
+
+### Microservice Architecture
+
+The backend is split into two services that can be deployed independently:
+
+- **Auth Service** -- handles registration and login, issues JWT tokens
+- **User Service** -- handles profile retrieval, validates JWT tokens
+
+They share the same inner-layer libraries (Domain, Application, Infrastructure) through project references but run as separate containers. The shared JWT secret lets tokens work across services. In production you'd probably give each service its own database, but for this project they share one Postgres instance to keep it simple.
 
 ### Docker Compose
 
-All three services (PostgreSQL, API, frontend) are defined in a single `docker-compose.yml` file. The API container waits for PostgreSQL to be healthy before starting, and EF Core migrations are applied automatically on startup.
+Four services (PostgreSQL, Auth Service, User Service, frontend) are defined in `docker-compose.yml`. The API containers wait for Postgres to be healthy before starting, and EF Core migrations run automatically on startup.
 
 ### SQLite for Integration Tests
 
-Integration tests use an in-memory SQLite database instead of PostgreSQL. This keeps tests fast and removes the need for a running database instance during CI, while still exercising the full HTTP pipeline through `WebApplicationFactory`.
+Integration tests use in-memory SQLite instead of Postgres. This keeps tests fast and means you don't need a running database for CI, while still exercising the full HTTP pipeline via `WebApplicationFactory`.

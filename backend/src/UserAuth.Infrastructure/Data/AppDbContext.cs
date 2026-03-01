@@ -3,10 +3,6 @@ using UserAuth.Domain.Entities;
 
 namespace UserAuth.Infrastructure.Data
 {
-    /// <summary>
-    /// Entity Framework Core database context for the application.
-    /// Configures mappings and constraints for the User entity.
-    /// </summary>
     public class AppDbContext : DbContext
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)

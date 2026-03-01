@@ -5,9 +5,6 @@ using BCrypt.Net;
 
 namespace UserAuth.Application.Services
 {
-    /// <summary>
-    /// Implements core authentication workflows: registration, login, and profile retrieval.
-    /// </summary>
     public class AuthService : IAuthService
     {
         private readonly IUserRepository _userRepository;
@@ -19,10 +16,9 @@ namespace UserAuth.Application.Services
             _tokenService = tokenService;
         }
 
-        /// <inheritdoc />
         public async Task<UserDetailsResponse?> RegisterAsync(RegisterRequest request)
         {
-            // Prevent duplicate registrations.
+            // check if email is already taken
             bool exists = await _userRepository.EmailExistsAsync(request.Email);
             if (exists)
             {
@@ -44,7 +40,6 @@ namespace UserAuth.Application.Services
             return MapToResponse(user);
         }
 
-        /// <inheritdoc />
         public async Task<LoginResponse?> LoginAsync(LoginRequest request)
         {
             var user = await _userRepository.GetByEmailAsync(request.Email.Trim().ToLowerInvariant());
@@ -64,7 +59,6 @@ namespace UserAuth.Application.Services
             return new LoginResponse { Token = token };
         }
 
-        /// <inheritdoc />
         public async Task<UserDetailsResponse?> GetUserDetailsAsync(Guid userId)
         {
             var user = await _userRepository.GetByIdAsync(userId);
@@ -76,9 +70,6 @@ namespace UserAuth.Application.Services
             return MapToResponse(user);
         }
 
-        /// <summary>
-        /// Maps a User entity to its public-facing DTO.
-        /// </summary>
         private static UserDetailsResponse MapToResponse(User user)
         {
             return new UserDetailsResponse

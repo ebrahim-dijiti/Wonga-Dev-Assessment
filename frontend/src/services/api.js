@@ -1,20 +1,5 @@
-/**
- * Centralised API helper.
- *
- * All calls go through this module so the base URL, headers, and
- * authentication token are managed in one place.
- *
- * The base URL is read from the REACT_APP_API_URL environment variable
- * and falls back to "/api" (works when the frontend is served by a
- * reverse proxy that forwards /api to the backend).
- */
-
 const BASE_URL = process.env.REACT_APP_API_URL || '/api';
 
-/**
- * Returns standard headers, including the Authorization header when a
- * JWT token is present in localStorage.
- */
 function getHeaders() {
   const headers = { 'Content-Type': 'application/json' };
   const token = localStorage.getItem('token');
@@ -24,10 +9,6 @@ function getHeaders() {
   return headers;
 }
 
-/**
- * Generic request wrapper. Throws an error object that always contains
- * a human-readable `message` property.
- */
 async function request(method, path, body) {
   const options = {
     method,
@@ -40,7 +21,7 @@ async function request(method, path, body) {
 
   const response = await fetch(`${BASE_URL}${path}`, options);
 
-  // No-content responses (e.g. 204).
+  // 204 = no content
   if (response.status === 204) {
     return null;
   }
@@ -57,7 +38,6 @@ async function request(method, path, body) {
   return data;
 }
 
-// ---- Public API ----
 
 export function registerUser(firstName, lastName, email, password) {
   return request('POST', '/auth/register', {
@@ -73,5 +53,5 @@ export function loginUser(email, password) {
 }
 
 export function getUserDetails() {
-  return request('GET', '/auth/me');
+  return request('GET', '/users/me');
 }

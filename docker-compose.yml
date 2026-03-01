@@ -1,21 +1,10 @@
-# ------------------------------------------------------------------
-# Docker Compose configuration
+# docker compose up --build
 #
-# Spins up three services:
-#   1. postgres  - PostgreSQL 16 database
-#   2. api       - ASP.NET Core backend (C#)
-#   3. frontend  - React app served by Nginx (also reverse-proxies /api)
-#
-# Usage:
-#   docker compose up --build
-#
-# The frontend is accessible at http://localhost:3000
-# The API is accessible directly at http://localhost:5000
-# Swagger UI is at http://localhost:5000/swagger
-# ------------------------------------------------------------------
+# Frontend:     http://localhost:3000
+# Auth Swagger: http://localhost:5001/swagger
+# User Swagger: http://localhost:5002/swagger
 
 services:
-  # ---- PostgreSQL ----
   postgres:
     image: postgres:16-alpine
     container_name: userauth-postgres
@@ -34,12 +23,12 @@ services:
       timeout: 5s
       retries: 5
 
-  # ---- Backend API ----
-  api:
+  # Auth API
+  auth-service:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: userauth-api
+      dockerfile: Dockerfile.auth
+    container_name: userauth-auth-service
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Development
@@ -48,14 +37,32 @@ services:
       Jwt__Issuer: "UserAuthApi"
       Jwt__Audience: "UserAuthClient"
       Jwt__ExpiryMinutes: "60"
-      Cors__AllowedOrigins__0: "http://localhost:3000"
     ports:
-      - "5000:5000"
+      - "5001:5001"
     depends_on:
       postgres:
         condition: service_healthy
 
-  # ---- Frontend ----
+  # User API
+  user-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.user
+    container_name: userauth-user-service
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=userauth;Username=postgres;Password=postgres"
+      Jwt__Secret: "YourSuperSecretKeyThatIsAtLeast32Characters!"
+      Jwt__Issuer: "UserAuthApi"
+      Jwt__Audience: "UserAuthClient"
+    ports:
+      - "5002:5002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # React frontend + nginx gateway
   frontend:
     build:
       context: ./frontend
@@ -65,7 +72,8 @@ services:
     ports:
       - "3000:80"
     depends_on:
-      - api
+      - auth-service
+      - user-service
 
 volumes:
   pgdata:
