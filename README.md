@@ -102,7 +102,7 @@ Each layer only depends on the ones below it (Dependency Inversion). The microse
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/Wonga-Dev-Assessment.git
+git clone https://github.com/ebrahim-dijiti/Wonga-Dev-Assessment.git
 cd Wonga-Dev-Assessment
 ```
 
